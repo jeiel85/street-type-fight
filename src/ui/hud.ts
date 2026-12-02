@@ -55,6 +55,7 @@ export class Hud {
   private readonly bars: HTMLElement;
   private readonly down: HTMLElement;
   private readonly overlay: HTMLElement;
+  private readonly gfxNotice: HTMLElement;
   private readonly defRows = new Map<string, HTMLElement>();
   private readonly chips: HTMLElement[] = [];
   private keyTimes: number[] = [];
@@ -84,6 +85,11 @@ export class Hud {
     this.down = el('div', 'down', this.deck);
     el('div', 'help', this.root, '<kbd>←↑↓→</kbd> 이동 <kbd>Tab</kbd> 대상 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 전략 <kbd>Backspace</kbd> 취소 <kbd>Esc</kbd> 메뉴');
     this.overlay = el('div', 'overlay', parent);
+    this.gfxNotice = el('div', 'gfx-notice panel small hidden', parent,
+      '<p><b>화면 연결이 끊겼어요</b></p><p>그래픽 장치가 초기화되어 화면을 그리지 못하고 있어요. 곧 돌아오지 않으면 새로고침해 주세요.</p>' +
+      '<button type="button">새로고침</button>');
+    this.gfxNotice.setAttribute('role', 'alert');
+    this.gfxNotice.querySelector('button')!.addEventListener('click', () => location.reload());
     this.overlay.addEventListener('click', (e) => {
       const action = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
       if (action && (MENU_ACTIONS as readonly string[]).includes(action)) this.onMenuAction(action as MenuAction);
@@ -178,6 +184,11 @@ export class Hud {
   setShareNote(text: string): void {
     const note = this.overlay.querySelector<HTMLElement>('.share-note');
     if (note) note.textContent = text;
+  }
+
+  /** WebGL 컨텍스트를 잃었을 때 화면 위에 띄우는 안내(메뉴 화면과 별개라 복구되면 그대로 걷어 낸다). */
+  setGraphicsLost(lost: boolean): void {
+    this.gfxNotice.classList.toggle('hidden', !lost);
   }
 
   hideOverlay(): void {

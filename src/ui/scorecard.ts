@@ -40,6 +40,24 @@ export function shareText(d: ScoreCardData): string {
   return `스트리트 타입 파이트에서 ${kpm}타 「${rankTitle(d.kpm)}」! 정확도 ${(d.accuracy * 100).toFixed(1)}% · ${d.stats.kos}KO로 ${result}. 너는 몇 타로 싸워? ${GAME_URL}`;
 }
 
+/**
+ * 점수 카드 공유 데이터. 파일·글·링크를 함께 넘기는 조합을 거부하는 플랫폼이 있어, canShare로 미리 확인해
+ * 안 되면 파일만 넘긴다. share()는 실패해도 사용자 활성화를 이미 써 버려 같은 클릭으로 다시 부를 수 없으므로
+ * 실패 후 재시도 대신 호출 전에 고른다.
+ */
+export function cardShareData(file: File, text: string, url: string, canShare?: (data: ShareData) => boolean): ShareData {
+  const full: ShareData = { files: [file], text, url };
+  if (!canShare) return full;
+  try {
+    if (canShare(full)) return full;
+    const filesOnly: ShareData = { files: [file] };
+    if (canShare(filesOnly)) return filesOnly;
+  } catch (err) {
+    console.warn('canShare 판별 실패:', err); // 판별을 못 하면 원래대로 넘기고 share()의 오류 안내에 맡긴다
+  }
+  return full;
+}
+
 /** 지금 화면의 WebGL 장면을 2D 캔버스로 복사한다. 렌더 직후 같은 프레임에서 불러야 내용이 남아 있다. */
 export function captureScene(source: HTMLCanvasElement): HTMLCanvasElement | null {
   try {

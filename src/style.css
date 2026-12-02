@@ -292,6 +292,11 @@ kbd {
 .share-actions button { padding: 8px 14px; font-size: 15px; }
 .share-actions .share-note { width: 100%; margin: 0; min-height: 1.2em; font-size: 13px; font-weight: 700; color: var(--blue); }
 
+/* WebGL 컨텍스트를 잃었을 때의 안내. 메뉴 화면 위에 따로 띄운다. */
+.gfx-notice { position: absolute; z-index: 20; top: 16px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 32px)); padding: 16px 20px; }
+.gfx-notice.hidden { display: none; }
+.gfx-notice p { margin: 0; font-weight: 700; }
+
 .pc-only { margin-top: 12px; padding: 12px; border: 3px dashed var(--ink); border-radius: 14px; background: var(--paper-2); }
 .pc-only p { margin: 4px 0; font-weight: 700; }
 .pc-only button { margin: 8px 0; padding: 10px 22px; }
