@@ -1,0 +1,68 @@
+name: 버그 신고
+description: 게임이 이상하게 동작하거나 멈췄을 때 알려 주세요.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        이 게임은 분석 도구를 넣지 않아서, 오류는 신고해 주셔야만 알 수 있습니다. 아래 내용을 채워 주시면 재현하는 데 큰 도움이 됩니다.
+  - type: textarea
+    id: what
+    attributes:
+      label: 무슨 일이 있었나요?
+      description: 기대한 동작과 실제로 일어난 일을 적어 주세요.
+      placeholder: 예) 방어 단어를 다 쳤는데 막히지 않고 맞았습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 절차
+      description: 같은 문제를 다시 일으키는 순서를 알려 주세요. 한 번만 일어났다면 그 직전에 한 일을 적어 주세요.
+      placeholder: |
+        1. 상대 실력 '보통'으로 시작
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 브라우저와 버전
+      placeholder: 예) Chrome 131, Edge 131, Firefox 133, Safari 18
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 운영체제
+      placeholder: 예) Windows 11, macOS 15, Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: 자판 배열
+      options:
+        - 두벌식
+        - 세벌식
+        - 영문(QWERTY)만 사용
+        - 기타
+    validations:
+      required: true
+  - type: input
+    id: ime
+    attributes:
+      label: 입력기와 한/영 상태
+      description: 문제가 생길 때 쓰던 한글 입력기와, 그때 한글/영문 중 어느 상태였는지 알려 주세요.
+      placeholder: 예) Microsoft 한글 입력기, 한글 상태
+  - type: textarea
+    id: console
+    attributes:
+      label: 콘솔 오류(있다면)
+      description: F12 → Console 탭에 빨간 글씨가 있으면 붙여 넣어 주세요.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: 스크린샷·기타
+      description: 화면 캡처나 그 밖에 알려 주실 내용이 있으면 첨부해 주세요.

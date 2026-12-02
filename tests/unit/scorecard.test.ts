@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_URL, rankTitle, shareText, type ScoreCardData } from '../../src/ui/scorecard';
+import { GAME_URL, cardShareData, rankTitle, shareText, type ScoreCardData } from '../../src/ui/scorecard';
 
 describe('점수 카드', () => {
   it('전투 타속 구간마다 칭호가 정해진다', () => {
@@ -28,5 +28,25 @@ describe('점수 카드', () => {
     expect(text).toContain('96.8%');
     expect(text).toContain('5KO로 승리');
     expect(text).toContain(GAME_URL);
+  });
+});
+
+describe('점수 카드 공유 데이터', () => {
+  const file = new File(['png'], 'card.png', { type: 'image/png' });
+
+  it('파일·글·링크 조합이 되면 그대로 넘긴다', () => {
+    const d = cardShareData(file, '글', GAME_URL, () => true);
+    expect(d).toEqual({ files: [file], text: '글', url: GAME_URL });
+  });
+
+  it('조합을 거부하는 플랫폼에서는 파일만 넘긴다', () => {
+    const canShare = (d: ShareData) => !(d.text || d.url);
+    expect(cardShareData(file, '글', GAME_URL, canShare)).toEqual({ files: [file] });
+  });
+
+  it('canShare가 없거나 판별 중 오류가 나면 원래 조합을 넘긴다', () => {
+    expect(cardShareData(file, '글', GAME_URL)).toEqual({ files: [file], text: '글', url: GAME_URL });
+    const throws = () => { throw new TypeError('x'); };
+    expect(cardShareData(file, '글', GAME_URL, throws)).toEqual({ files: [file], text: '글', url: GAME_URL });
   });
 });

@@ -24,6 +24,16 @@ export class Sfx {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
 
+  /**
+   * 자동재생 정책이 엄격한 브라우저나 탭 전환·기기 절전 뒤에는 컨텍스트가 suspended(사파리는 interrupted)로
+   * 남을 수 있어, 입력이 들어올 때마다 다시 깨운다. 사용자 입력 안에서 불러야 허용되므로 실패하면 다음 입력에서 또 시도한다.
+   */
+  resume(): void {
+    const c = this.ctx;
+    if (!c || c.state === 'running' || c.state === 'closed') return;
+    c.resume().catch((err: unknown) => console.warn('AudioContext resume 실패(다음 입력에서 다시 시도):', err));
+  }
+
   setMuted(m: boolean): void {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : 0.5;

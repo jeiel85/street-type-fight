@@ -19,6 +19,9 @@ export class Stage {
   private readonly focus = new Vector3();
   private shakeAmp = 0;
   private shakeT = 0;
+  /** GPU 드라이버 리셋·절전 복귀 등으로 WebGL 컨텍스트를 잃었는지. 잃은 동안 three.js는 그리지 않는다. */
+  contextLost = false;
+  onContextChange: (lost: boolean) => void = () => {};
 
   constructor(private readonly host: HTMLElement) {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -28,6 +31,15 @@ export class Stage {
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     host.appendChild(this.renderer.domElement);
+    // three.js가 contextlost에서 preventDefault를 불러 브라우저가 복구를 시도한다. 복구되면 자원은 다음 렌더에서 다시 올라간다.
+    this.renderer.domElement.addEventListener('webglcontextlost', () => {
+      this.contextLost = true;
+      this.onContextChange(true);
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this.onContextChange(false);
+    });
 
     this.camera = new PerspectiveCamera(34, 1, 0.5, 200);
     this.scene.background = new Color(SKY);

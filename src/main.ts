@@ -15,7 +15,7 @@ import { PLAZA, TRAINING_DUMMY } from './sim/world';
 import { CONFIG } from './config';
 import { tokenFromCode } from './typing/dubeolsik';
 import { Hud, type Difficulty } from './ui/hud';
-import { GAME_URL, canvasToPng, captureScene, renderScoreCard, shareText, type ScoreCardData } from './ui/scorecard';
+import { GAME_URL, canvasToPng, captureScene, cardShareData, renderScoreCard, shareText, type ScoreCardData } from './ui/scorecard';
 import { WorldLabels } from './ui/labels';
 
 const STEP = 1 / CONFIG.tickHz;
@@ -224,7 +224,8 @@ async function cardAction(action: 'card-save' | 'card-copy' | 'card-share'): Pro
       hud.setShareNote('이미지를 복사했어요. Threads 글쓰기 창에 붙여 넣으세요.');
     } else {
       const file = new File([card.blob], cardFileName(), { type: 'image/png' });
-      await navigator.share({ files: [file], text: shareText(card.data), url: GAME_URL });
+      const canShare = typeof navigator.canShare === 'function' ? navigator.canShare.bind(navigator) : undefined;
+      await navigator.share(cardShareData(file, shareText(card.data), GAME_URL, canShare));
     }
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return; // 사용자가 공유 창을 닫음
@@ -279,10 +280,35 @@ hud.onMenuAction = (action) => {
   if (action === 'share') { void shareLink(); return; }
   if (action === 'install') { void promptInstall(); return; }
   if (action === 'card-save' || action === 'card-copy' || action === 'card-share') { void cardAction(action); return; }
-  if (action === 'resume') { mode = 'play'; hud.hideOverlay(); }
+  if (action === 'resume') resumeMatch();
   if (action === 'mute') { sfx.setMuted(!sfx.muted); hud.showPause(sfx.muted); }
   if (action === 'title') toTitle();
 };
+
+/** 그래픽이 끊긴 동안에는 보이지 않는 채로 싸우지 않게 일시정지를 풀지 않는다. */
+function resumeMatch(): void {
+  if (mode !== 'pause' || stage.contextLost) return;
+  mode = 'play';
+  hud.hideOverlay();
+}
+
+function pauseMatch(): void {
+  if (mode !== 'play') return;
+  mode = 'pause';
+  held.clear();
+  hud.showPause(sfx.muted);
+}
+
+// 그래픽이 끊기면 안 보이는 채로 맞지 않게 판을 멈추고 안내한다. 복구되면 안내만 걷고 일시정지 화면에서 이어 간다.
+stage.onContextChange = (lost) => {
+  if (lost) pauseMatch();
+  hud.setGraphicsLost(lost);
+};
+
+// 탭이 숨겨지면 멈춰 둔다. 돌아왔을 때 손이 자판에 없는 채로 판이 이어지지 않게 한다.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseMatch();
+});
 
 // ───────── 입력 ─────────
 
@@ -290,6 +316,7 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 const STRATEGY_KEYS: Record<string, TargetStrategy> = { Digit1: 'nearest', Digit2: 'revenge', Digit3: 'finish' };
 
 window.addEventListener('keydown', (e) => {
+  sfx.resume();
   if (e.ctrlKey || e.altKey || e.metaKey) return; // 브라우저 단축키는 그대로 둔다
   const code = e.code;
 
@@ -308,15 +335,13 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (mode === 'pause') {
-    if (code === 'Enter' || code === 'Escape') { mode = 'play'; hud.hideOverlay(); }
+    if (code === 'Enter' || code === 'Escape') resumeMatch();
     return;
   }
 
   const sim = match.sim;
   if (code === 'Escape') {
-    mode = 'pause';
-    held.clear();
-    hud.showPause(sfx.muted);
+    pauseMatch();
     return;
   }
   if (code in ARROWS) { held.add(code); e.preventDefault(); return; }
@@ -331,6 +356,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) sim.pressKey(ME, token);
   }
 });
+window.addEventListener('pointerdown', () => sfx.resume());
 window.addEventListener('keyup', (e) => held.delete(e.code));
 window.addEventListener('blur', () => held.clear());
 
@@ -551,7 +577,7 @@ function frame(nowMs: number): void {
 
 // 개발 서버에서만 콘솔/자동 점검용으로 현재 시뮬레이션을 노출한다(배포 빌드에는 포함되지 않음).
 if (import.meta.env.DEV) {
-  Object.assign(window, { __game: { stage, get sim() { return match.sim; }, get mode() { return mode; } } });
+  Object.assign(window, { __game: { stage, sfx, get sim() { return match.sim; }, get mode() { return mode; } } });
 }
 
 hud.showTitle(difficulty, touchOnly, shareNote);
